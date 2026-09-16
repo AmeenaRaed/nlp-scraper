@@ -1,29 +1,9 @@
 import pandas as pd 
 import spacy
 import joblib
-import string
-import nltk
-nltk.download('stopwords')
-
-from nltk.corpus import stopwords
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 from sentiment_analysis import analyze_sentiment
-from nltk.stem import PorterStemmer
-
-#Preprocess here?*****************
-
-# The script nlp_eneriched_news.py should:
-
-# Save a DataFrame with the following struct and store the result in a csv file, enhancend_news.csv:
-# Unique ID (`uuid` or `int`)
-# URL (`str`)
-# Date scraped (`date`)
-# Headline (`str`)
-# Body (`str`)
-# Org (`list str`)
-# Topics (`list str`)
-# Sentiment (`list float` or `float`)
-# Scandal_distance (`float`)
-# Top_10 (`bool`)
 
 nlp = spacy.load("en_core_web_sm")
 
@@ -37,30 +17,22 @@ print(df)
 
 df.insert(0, "id", range(1, len(df) + 1))
 
-df.to_csv(
-    "results/enhanced_news.csv",
-    index=False
-)
+text = df.copy()
 
-text = pd.read_csv("results/enhanced_news.csv")
-
-#lowercase✔, punctuation removal✔
-#text tokenization at sentence and word levels
-#Remove stop words✔ 
-#stemming✔ 
-def preprocess_text(text):
-    text = text.lower()
-    
-    PUNCT_TO_REMOVE = string.punctuation
-    text = ' '.join(text.translate(str.maketrans('', '', PUNCT_TO_REMOVE)).split())
-    
-    STOPWORDS = set(stopwords.words('english'))
-    text = ' '.join([word for word in str(text).split() if word not in STOPWORDS])
-    
-    stemmer = PorterStemmer()
-    text = ' '.join([stemmer.stem(word) for word in text.split()])
-    
-    return text
+SCANDAL_KEYWORDS = [
+    "air pollution",
+    "water pollution",
+    "toxic waste",
+    "hazardous waste",
+    "oil spill",
+    "chemical spill",
+    "contaminated water",
+    "environmental contamination",
+    "greenhouse gas emissions",
+    "methane leak",
+    "deforestation",
+    "illegal logging",
+]
 
 def detect_entities(text):
     entities = []
@@ -75,29 +47,63 @@ def detect_entities(text):
 def detect_topic(text):
     return topic_model.predict([text])[0]
 
+def detect_scandal(text, entities):
+    if not entities:
+        return 1.0
+
+    document = nlp(text)
+    entity_sentences = []
+
+    for sentence in document.sents:
+        sentence_text = sentence.text.lower()
+        if any(entity.lower() in sentence_text for entity in entities):
+            entity_sentences.append(sentence.text)
+
+    if not entity_sentences:
+        return 1.0
+
+    vectorizer = TfidfVectorizer(stop_words="english")
+    vectors = vectorizer.fit_transform(SCANDAL_KEYWORDS + entity_sentences)
+    keyword_vectors = vectors[:len(SCANDAL_KEYWORDS)]
+    sentence_vectors = vectors[len(SCANDAL_KEYWORDS):]
+    similarities = cosine_similarity(keyword_vectors, sentence_vectors)
+
+    return float(1 - similarities.max())
+
 def enrich_article(row):
-    article_text = row.get("body", "")
-    if pd.isna(article_text):
-        article_text = ""
-    else:
-        article_text = str(article_text)
+    headline = row.get("headline", "")
+    body = row.get("body", "")
+    headline = "" if pd.isna(headline) else str(headline)
+    body = "" if pd.isna(body) else str(body)
+    article_text = f"{headline}. {body}"
         
-    article_text = preprocess_text(article_text)
+    entities = detect_entities(article_text)
     sentiment = analyze_sentiment(article_text)
     return pd.Series({
-        "org": detect_entities(article_text),
+        "org": entities,
         "topic": detect_topic(article_text),
         "sentiment": sentiment["sentiment"],
         "sentiment_score": sentiment["sentiment_score"],
+        "scandal_distance": detect_scandal(article_text, entities),
     })
 
 
-text[["org", "topic", "sentiment", "sentiment_score"]] = text.apply(
+text[[
+    "org",
+    "topic",
+    "sentiment",
+    "sentiment_score",
+    "scandal_distance",
+]] = text.apply(
     enrich_article,
     axis=1,
 )
 
-print(text[["org", "topic", "sentiment", "sentiment_score"]].head())
+print(text[["scandal_distance"]])
+
+text["top_10"] = False
+top_articles = text["scandal_distance"].nsmallest(10).index
+text.loc[top_articles, "top_10"] = True
 
 text.to_csv("results/enhanced_news.csv", index=False)
     

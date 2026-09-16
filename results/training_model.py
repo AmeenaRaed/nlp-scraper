@@ -104,7 +104,7 @@ plt.tight_layout()
 
 # Save the image
 plt.savefig(
-    "results/learning_curve.png",
+    "results/learning_curves.png",
     dpi=300,
     bbox_inches="tight"
 )
