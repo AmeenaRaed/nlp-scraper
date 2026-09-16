@@ -76,3 +76,13 @@ text[["org", "topic", "sentiment", "sentiment_score"]] = text.apply(
 print(text[["org", "topic", "sentiment", "sentiment_score"]].head())
 
 text.to_csv("results/enhanced_news.csv", index=False)
+
+
+#lowercase, punctuation removal
+#text tokenization at sentence and word levels
+#Remove stop words 
+#stemming 
+def preprocess_text(text):
+    
+    return
+    
