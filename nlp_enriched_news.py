@@ -2,6 +2,24 @@ import pandas as pd
 import spacy
 import joblib
 
+from sentiment_analysis import analyze_sentiment
+
+#Preprocess here?*****************
+
+# The script nlp_eneriched_news.py should:
+
+# Save a DataFrame with the following struct and store the result in a csv file, enhancend_news.csv:
+# Unique ID (`uuid` or `int`)
+# URL (`str`)
+# Date scraped (`date`)
+# Headline (`str`)
+# Body (`str`)
+# Org (`list str`)
+# Topics (`list str`)
+# Sentiment (`list float` or `float`)
+# Scandal_distance (`float`)
+# Top_10 (`bool`)
+
 nlp = spacy.load("en_core_web_sm")
 
 topic_model = joblib.load(
@@ -19,6 +37,8 @@ df.to_csv(
     index=False
 )
 
+text = pd.read_csv("results/enhanced_news.csv")
+
 def detect_entities(text):
     entities = []
     doc = nlp(text)
@@ -30,6 +50,29 @@ def detect_entities(text):
     return entities
 
 def detect_topic(text):
-    topic = topic_model.predict([text])
-    
-    return topic
+    return topic_model.predict([text])[0]
+
+def enrich_article(row):
+    article_text = row.get("body", "")
+    if pd.isna(article_text):
+        article_text = ""
+    else:
+        article_text = str(article_text)
+
+    sentiment = analyze_sentiment(article_text)
+    return pd.Series({
+        "org": detect_entities(article_text),
+        "topic": detect_topic(article_text),
+        "sentiment": sentiment["sentiment"],
+        "sentiment_score": sentiment["sentiment_score"],
+    })
+
+
+text[["org", "topic", "sentiment", "sentiment_score"]] = text.apply(
+    enrich_article,
+    axis=1,
+)
+
+print(text[["org", "topic", "sentiment", "sentiment_score"]].head())
+
+text.to_csv("results/enhanced_news.csv", index=False)
