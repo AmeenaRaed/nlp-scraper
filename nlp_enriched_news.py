@@ -1,8 +1,13 @@
 import pandas as pd 
 import spacy
 import joblib
+import string
+import nltk
+nltk.download('stopwords')
 
+from nltk.corpus import stopwords
 from sentiment_analysis import analyze_sentiment
+from nltk.stem import PorterStemmer
 
 #Preprocess here?*****************
 
@@ -39,6 +44,24 @@ df.to_csv(
 
 text = pd.read_csv("results/enhanced_news.csv")
 
+#lowercase✔, punctuation removal✔
+#text tokenization at sentence and word levels
+#Remove stop words✔ 
+#stemming✔ 
+def preprocess_text(text):
+    text = text.lower()
+    
+    PUNCT_TO_REMOVE = string.punctuation
+    text = ' '.join(text.translate(str.maketrans('', '', PUNCT_TO_REMOVE)).split())
+    
+    STOPWORDS = set(stopwords.words('english'))
+    text = ' '.join([word for word in str(text).split() if word not in STOPWORDS])
+    
+    stemmer = PorterStemmer()
+    text = ' '.join([stemmer.stem(word) for word in text.split()])
+    
+    return text
+
 def detect_entities(text):
     entities = []
     doc = nlp(text)
@@ -58,7 +81,8 @@ def enrich_article(row):
         article_text = ""
     else:
         article_text = str(article_text)
-
+        
+    article_text = preprocess_text(article_text)
     sentiment = analyze_sentiment(article_text)
     return pd.Series({
         "org": detect_entities(article_text),
@@ -76,13 +100,4 @@ text[["org", "topic", "sentiment", "sentiment_score"]] = text.apply(
 print(text[["org", "topic", "sentiment", "sentiment_score"]].head())
 
 text.to_csv("results/enhanced_news.csv", index=False)
-
-
-#lowercase, punctuation removal
-#text tokenization at sentence and word levels
-#Remove stop words 
-#stemming 
-def preprocess_text(text):
-    
-    return
     
