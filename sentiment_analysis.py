@@ -22,7 +22,6 @@ def analyze_sentiment(text):
     else:
         label = "neutral"
         
-    print("result: ",label, compound)
     return {
         "sentiment": label,
         "sentiment_score": compound

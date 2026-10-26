@@ -21,7 +21,11 @@ python3 results/training_model.py
 python3 nlp_enriched_news.py
 ```
 
-The final output is written to `results/enhanced_news.csv`.
+The final output is written to `results/enhancend_news.csv` with these columns:
+`id`, `url`, `date`, `headline`, `body`, `org`, `topics`, `sentiment`,
+`scandal_distance`, and `top_10`. The `org` and `topics` CSV cells contain JSON
+arrays; dates are written in ISO format, sentiment and scandal distance are
+numeric, and `top_10` is a boolean.
 
 Scandal detection
 -----------------
@@ -40,11 +44,7 @@ topic model, and easy to inspect: words that are important in a sentence get
 higher weights.
 
 Cosine similarity compares each environmental phrase with each organization
-sentence. The stored `scandal_distance` is:
-
-```text
-1 - the highest cosine similarity
-```
+sentence. The stored `scandal_distance` is the highest cosine similarity
 
 Therefore, a smaller distance means that an organization sentence is more
 similar to an environmental phrase. Articles with no organization sentence get
