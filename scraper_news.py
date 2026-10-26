@@ -1,13 +1,7 @@
 #Scraper
 import requests
-from bs4 import BeautifulSoup
 import pandas as pd
-
-# unique ID **
-# URL ✔
-# date ✔
-# headline ✔
-# body ✔
+from bs4 import BeautifulSoup
 
 def scrape_article_body(article_url):
     response = requests.get(article_url)
