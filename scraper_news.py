@@ -36,7 +36,7 @@ base_url = "https://www.propublica.org/archive/page/{}"
 all_articles = []
 
 try:
-    for page_num in range(1, 3):
+    for page_num in range(1, 20):
 
         if page_num == 1:
             page_url = "https://www.propublica.org/archive"
@@ -84,15 +84,9 @@ try:
                 print("Headline:", headline)
                 print("URL:", article_url)
                 print("Date:", date)
-                # print("Body:", body)
-                print()
                 
                 if len(all_articles) >= 300:
                     break                         
-        # first_url = all_articles[0]["url"]
-
-        # article_soup = scrape_article_body(first_url)
-
         
 except KeyboardInterrupt:
     print("\nScraping interrupted. Saving collected articles...")

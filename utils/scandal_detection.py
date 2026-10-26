@@ -19,7 +19,6 @@ SCANDAL_KEYWORDS = [
     "illegal logging",
 ]
 
-
 def detect_scandal(text, entities):
     if not entities:
         return 1.0

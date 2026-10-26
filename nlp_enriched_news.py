@@ -57,7 +57,6 @@ def enrich_article(row):
         "scandal_distance": scandal_distance,
     })
 
-
 results = {}
 
 try:
